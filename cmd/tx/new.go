@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -63,8 +62,8 @@ func runNew(cmd *cobra.Command, args []string) error {
 	functionName := parts[1]
 
 	// Check if function name conflicts with system commands
-	if isReservedName(functionName) {
-		return fmt.Errorf("function name '%s' conflicts with system command or reserved word. Try '%s_%s' or '%s_func' instead",
+	if _, err := exec.LookPath(functionName); err == nil {
+		return fmt.Errorf("function name '%s' conflicts with system command. Try '%s_%s' or '%s_func' instead",
 			functionName, category, functionName, functionName)
 	}
 
@@ -185,17 +184,3 @@ func getTemplate(templateType, functionName, category string) (string, error) {
 	}
 }
 
-func isReservedName(name string) bool {
-	if len(name) == 0 {
-		return true
-	}
-
-	// Check if name is a valid identifier
-	if !regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`).MatchString(name) {
-		return true
-	}
-
-	// Check if command exists in PATH (covers builtins and system commands)
-	_, err := exec.LookPath(name)
-	return err == nil
-}

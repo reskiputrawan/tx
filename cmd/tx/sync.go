@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -13,6 +14,7 @@ import (
 	"tx/internal/graph"
 	"tx/internal/parser"
 	"tx/internal/shell"
+	"tx/pkg/function"
 	"tx/pkg/profiles"
 	"tx/pkg/workspace"
 )
@@ -34,6 +36,7 @@ func init() {
 }
 
 func runSync(cmd *cobra.Command, args []string) error {
+	
 	// Check if using a profile
 	if profileName := viper.GetString("profile"); profileName != "" {
 		ws, err := getWorkspaceForProfile(profileName)
@@ -53,68 +56,59 @@ func runSync(cmd *cobra.Command, args []string) error {
 		return runSyncWithWorkspace(ws)
 	}
 
-	// Fall back to regular workspace
-	workspaceDir, err := getWorkspaceDir()
-	if err != nil {
-		return fmt.Errorf("failed to resolve workspace: %w", err)
-	}
-
-	ws, err := workspace.NewWorkspace(workspaceDir, "")
-	if err != nil {
-		return fmt.Errorf("failed to load workspace: %w", err)
-	}
-
-	return runSyncWithWorkspace(ws)
+	return fmt.Errorf("no active profile found. Use 'tx profile use <name>' to set one")
 }
 
 func runSyncWithWorkspace(ws *workspace.Workspace) error {
+	return runSyncWithWorkspaceOptimized(ws, time.Now())
+}
 
+func runSyncWithWorkspaceOptimized(ws *workspace.Workspace, startTime time.Time) error {
 	cacheManager := cache.NewManager(ws.CachePath())
+	parser := parser.NewParser()
 
-	// Check cache validity unless force flag is used
+	var functions []*function.Function
+	var fileHashes map[string]string
+	var err error
+
 	if !syncForce {
-		valid, err := cacheManager.IsCacheValid(ws.FunctionsPath())
+		// Check cache validity
+		valid, err := cacheManager.IsCacheValidOptimized(ws.FunctionsPath(), []string{})
 		if err == nil && valid {
 			fmt.Println("Functions up to date, loading from cache")
-			return generateFromCache(ws, cacheManager)
+			return generateFromCache(ws, cacheManager, startTime)
 		}
 	}
 
+	// Step 2: Full sync with all optimizations
 	fmt.Println("Scanning functions...")
-
-	// Parse functions
-	parser := parser.NewParser()
-	functions, err := parser.ParseDirectory(ws.FunctionsPath())
+	
+	functions, fileHashes, err = parser.ParseDirectoryOptimized(ws.FunctionsPath())
 	if err != nil {
 		return fmt.Errorf("failed to parse functions: %w", err)
 	}
 
 	fmt.Printf("Found %d functions\n", len(functions))
 
-	// Build dependency graph
+	// Step 3: Build dependency graph
 	engine := graph.NewEngine()
 	if err := engine.BuildGraph(functions); err != nil {
 		return fmt.Errorf("failed to build dependency graph: %w", err)
 	}
 
-	// Get loading order (simplified to alphabetical)
+	// Step 4: Get loading order
 	var order []string
 	for name := range engine.GetRegistry().Functions {
 		order = append(order, name)
 	}
 	sort.Strings(order)
 
-	// Cache results
-	fileHashes, err := cacheManager.CalculateFileHashes(ws.FunctionsPath())
-	if err != nil {
-		return fmt.Errorf("failed to compute file hashes: %w", err)
-	}
-
-	if err := cacheManager.SaveRegistry(engine.GetRegistry(), fileHashes); err != nil {
+	// Step 5: Cache results (binary format)
+	if err := cacheManager.SaveRegistryBinary(engine.GetRegistry(), fileHashes); err != nil {
 		return fmt.Errorf("failed to save cache: %w", err)
 	}
 
-	// Generate shell scripts at TX_ROOT level
+	// Step 6: Generate shell scripts
 	fmt.Println("Generating shell scripts...")
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -123,7 +117,6 @@ func runSyncWithWorkspace(ws *workspace.Workspace) error {
 	txRoot := filepath.Join(home, ".local", "share", "tx")
 
 	generator := shell.NewGenerator(txRoot)
-
 	if err := generator.GenerateExports(engine.GetRegistry(), order); err != nil {
 		return fmt.Errorf("failed to generate exports: %w", err)
 	}
@@ -134,10 +127,11 @@ func runSyncWithWorkspace(ws *workspace.Workspace) error {
 	return nil
 }
 
-func generateFromCache(ws *workspace.Workspace, cacheManager *cache.Manager) error {
-	registry, _, err := cacheManager.LoadRegistry()
+// runIncrementalSync - Docker-style incremental updates
+func generateFromCache(ws *workspace.Workspace, cacheManager *cache.Manager, startTime time.Time) error {
+	registry, _, err := cacheManager.LoadRegistryBinary()
 	if err != nil {
-		return fmt.Errorf("failed to load registry: %w", err)
+		return fmt.Errorf("failed to load cached registry: %w", err)
 	}
 
 	if registry == nil {
@@ -151,7 +145,7 @@ func generateFromCache(ws *workspace.Workspace, cacheManager *cache.Manager) err
 	}
 	sort.Strings(order)
 
-	// Generate shell scripts at TX_ROOT level
+	// Generate shell scripts
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return fmt.Errorf("failed to get home directory: %w", err)
@@ -159,7 +153,6 @@ func generateFromCache(ws *workspace.Workspace, cacheManager *cache.Manager) err
 	txRoot := filepath.Join(home, ".local", "share", "tx")
 
 	generator := shell.NewGenerator(txRoot)
-
 	if err := generator.GenerateExports(registry, order); err != nil {
 		return fmt.Errorf("failed to generate exports: %w", err)
 	}
@@ -167,3 +160,5 @@ func generateFromCache(ws *workspace.Workspace, cacheManager *cache.Manager) err
 	fmt.Printf("Generated scripts for %d functions\n", len(registry.Functions))
 	return nil
 }
+
+
