@@ -5,10 +5,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 	"tx/pkg/profiles"
 	"tx/pkg/workspace"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
 
 var profileName string

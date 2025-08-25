@@ -18,10 +18,10 @@ type Manager struct {
 }
 
 type OptimizedCacheData struct {
-	Registry       *function.Registry `json:"registry"`
-	Timestamp      time.Time          `json:"timestamp"`
-	FileHashes     map[string]string  `json:"fileHashes"`
-	Version        string             `json:"version"`
+	Registry   *function.Registry `json:"registry"`
+	Timestamp  time.Time          `json:"timestamp"`
+	FileHashes map[string]string  `json:"fileHashes"`
+	Version    string             `json:"version"`
 }
 
 func NewManager(cacheDir string) *Manager {
@@ -148,7 +148,7 @@ func (m *Manager) IsCacheValidOptimized(functionsDir string, changedFiles []stri
 			if err != nil {
 				return false, nil // Conservative: invalidate cache
 			}
-			
+
 			if _, exists := fileHashes[relPath]; exists {
 				return false, nil // File in cache was changed
 			}
@@ -162,7 +162,7 @@ func (m *Manager) IsCacheValidOptimized(functionsDir string, changedFiles []stri
 
 func (m *Manager) validateAllHashes(functionsDir string, cachedHashes map[string]string) (bool, error) {
 	currentCount := 0
-	
+
 	err := filepath.Walk(functionsDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err

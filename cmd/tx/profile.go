@@ -5,8 +5,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/spf13/cobra"
 	"tx/pkg/profiles"
+
+	"github.com/spf13/cobra"
 )
 
 var profileCmd = &cobra.Command{

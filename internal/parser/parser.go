@@ -64,7 +64,7 @@ func (p *Parser) ParseDirectoryOptimized(dir string) ([]*function.Function, map[
 // findEligibleFiles with smart filtering
 func (p *Parser) findEligibleFiles(dir string) ([]string, error) {
 	var files []string
-	
+
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -147,7 +147,7 @@ func (p *Parser) processFilesParallel(baseDir string, files []string) ([]*functi
 		}
 
 		allFunctions = append(allFunctions, result.Functions...)
-		
+
 		// Calculate relative path for hash map
 		relPath, err := filepath.Rel(baseDir, result.FilePath)
 		if err != nil {
@@ -209,7 +209,7 @@ func (p *Parser) parseContent(filePath string, info os.FileInfo, content []byte)
 				// Format: @tx:export (standalone)
 				description := ""
 				funcName := ""
-				
+
 				// Check next line for description
 				if i+1 < len(lines) {
 					nextLine := strings.TrimSpace(lines[i+1])
@@ -217,7 +217,7 @@ func (p *Parser) parseContent(filePath string, info os.FileInfo, content []byte)
 						description = strings.TrimSpace(strings.TrimPrefix(nextLine, "#"))
 					}
 				}
-				
+
 				// Look for function definition in next few lines
 				for j := i + 1; j < len(lines) && j < i+5; j++ {
 					funcLine := strings.TrimSpace(lines[j])
@@ -226,7 +226,7 @@ func (p *Parser) parseContent(filePath string, info os.FileInfo, content []byte)
 						break
 					}
 				}
-				
+
 				if funcName != "" {
 					exportedFunctions[funcName] = description
 				}
@@ -273,7 +273,7 @@ func (p *Parser) parseContent(filePath string, info os.FileInfo, content []byte)
 // Git-style incremental change detection
 func (p *Parser) GetChangedFiles(dir string, lastHashes map[string]string) ([]string, error) {
 	var changed []string
-	
+
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err

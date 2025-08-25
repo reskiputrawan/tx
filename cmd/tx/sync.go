@@ -36,7 +36,7 @@ func init() {
 }
 
 func runSync(cmd *cobra.Command, args []string) error {
-	
+
 	// Check if using a profile
 	if profileName := viper.GetString("profile"); profileName != "" {
 		ws, err := getWorkspaceForProfile(profileName)
@@ -82,7 +82,7 @@ func runSyncWithWorkspaceOptimized(ws *workspace.Workspace, startTime time.Time)
 
 	// Step 2: Full sync with all optimizations
 	fmt.Println("Scanning functions...")
-	
+
 	functions, fileHashes, err = parser.ParseDirectoryOptimized(ws.FunctionsPath())
 	if err != nil {
 		return fmt.Errorf("failed to parse functions: %w", err)
@@ -160,5 +160,3 @@ func generateFromCache(ws *workspace.Workspace, cacheManager *cache.Manager, sta
 	fmt.Printf("Generated scripts for %d functions\n", len(registry.Functions))
 	return nil
 }
-
-

@@ -83,9 +83,9 @@ func runList(cmd *cobra.Command, args []string) error {
 	sort.Strings(categoryNames)
 
 	if category != "" {
-		fmt.Printf("> NX Functions in %s:\n\n", category)
+		fmt.Printf("> Functions in %s:\n\n", category)
 	} else {
-		fmt.Printf("> NX Found %d functions:\n\n", len(functions))
+		fmt.Printf("> Found %d functions:\n\n", len(functions))
 	}
 
 	for _, cat := range categoryNames {

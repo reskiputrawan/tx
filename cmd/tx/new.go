@@ -183,4 +183,3 @@ func getTemplate(templateType, functionName, category string) (string, error) {
 		return "", fmt.Errorf("unknown template type: %s", templateType)
 	}
 }
-
